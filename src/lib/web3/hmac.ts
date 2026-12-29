@@ -31,7 +31,7 @@ function signPayload(payload: ClaimChallengePayload): string {
 
 export function buildClaimMessage(payload: ClaimChallengePayload): string {
   return [
-    "New Year Pepe ($NYPEPE) — Champagne Pop Claim",
+    "PEPE 2027 ($PEPE27) — Champagne Pop Claim",
     "",
     `Wallet: ${payload.address}`,
     `Reward: $10 in ETH (1 Claim per eligible Robinhood wallet)`,

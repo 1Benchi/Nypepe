@@ -290,7 +290,7 @@ export function CellarUnwrapper() {
 
         {/* 3 Crisp Outlined Info Pills */}
         <div className="mb-4 flex flex-wrap justify-center gap-2">
-          {["500,000+ $NYPEPE", "$10 IN ETH", "CREATOR FEES"].map((pill) => (
+          {["500,000+ $PEPE27", "$10 IN ETH", "CREATOR FEES"].map((pill) => (
             <span
               key={pill}
               className="rounded-full border-[2.5px] border-[#111712] bg-white px-3.5 py-1 font-fredoka text-[12px] sm:text-[13px] font-bold uppercase tracking-wide text-[#111712] shadow-[0_2px_0_#111712]"
@@ -333,7 +333,7 @@ export function CellarUnwrapper() {
         </button>
 
         <p className="mt-3.5 font-fredoka text-[12.5px] sm:text-[13.5px] font-semibold text-[#111712]/80">
-          ★ 1 Claim per eligible Robinhood wallet · Must hold 500K+ $NYPEPE ★
+          ★ 1 Claim per eligible Robinhood wallet · Must hold 500K+ $PEPE27 ★
         </p>
 
         {/* Live On-Chain Status Drawer */}
@@ -376,7 +376,7 @@ export function CellarUnwrapper() {
                 {eligibility?.balanceFormatted !== null &&
                   eligibility?.balanceFormatted !== undefined && (
                     <span className="font-mono text-[12.5px] font-bold text-[#111712]">
-                      Balance: {eligibility.balanceFormatted} $NYPEPE
+                      Balance: {eligibility.balanceFormatted} $PEPE27
                     </span>
                   )}
               </div>

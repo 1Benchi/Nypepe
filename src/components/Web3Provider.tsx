@@ -76,9 +76,9 @@ function lazyWalletConnectConnector(wcProjectId: string, chainId: number) {
         optionalChains: [1],
         showQrModal: true,
         metadata: {
-          name: "New Year Pepe ($NYPEPE)",
+          name: "PEPE 2027 ($PEPE27)",
           description:
-            "Hold 500,000+ $NYPEPE on Robinhood Chain, pop your champagne bottle, and claim $10 in ETH.",
+            "Hold 500,000+ $PEPE27 on Robinhood Chain, pop your champagne bottle, and claim $10 in ETH.",
           url: origin,
           icons: [`${origin}/images/nypepe-logo.png`],
         },
@@ -219,7 +219,7 @@ function WalletModal({
           <div className="flex items-center gap-2.5">
             <img
               src="/images/nypepe-logo.png"
-              alt="New Year Pepe"
+              alt="PEPE 2027"
               className="h-9 w-9 rounded-[10px] border-[2.5px] border-[#111712] object-cover"
             />
             <h2 className="font-display text-2xl text-[#111712] leading-none">
@@ -266,7 +266,7 @@ function WalletModal({
         ) : (
           <div className="mt-5 space-y-3">
             <p className="font-nunito text-[14px] font-bold text-[#111712]/80">
-              Connect your Robinhood Chain wallet to verify 500,000+ $NYPEPE holdings and pop your champagne bottle.
+              Connect your Robinhood Chain wallet to verify 500,000+ $PEPE27 holdings and pop your champagne bottle.
             </p>
 
             {injectedConnector && (

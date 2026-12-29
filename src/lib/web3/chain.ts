@@ -10,10 +10,10 @@ import {
 import { privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 
 /**
- * Deterministic calldata memo tag ("NYPEPE27") attached to every outgoing
+ * Deterministic calldata memo tag ("PEPE27") attached to every outgoing
  * $10 ETH reward transaction so Robinhood Chain itself is our zero-DB ledger.
  */
-export const CLAIM_MEMO_HEX = "0x4e59504550453237" as const;
+export const CLAIM_MEMO_HEX = "0x504550453237" as const;
 
 export const ERC20_ABI = [
   {
@@ -51,7 +51,10 @@ export function getServerConfig() {
   const parsedChainId = rawChainId ? Number(rawChainId) : NaN;
   const chainId = Number.isInteger(parsedChainId) && parsedChainId > 0 ? parsedChainId : null;
 
-  const tokenCA = process.env.NEXT_PUBLIC_NYPEPE_CA?.trim() || "";
+  const tokenCA =
+    process.env.NEXT_PUBLIC_PEPE27_CA?.trim() ||
+    process.env.NEXT_PUBLIC_NYPEPE_CA?.trim() ||
+    "";
   const rpcUrl = process.env.NEXT_PUBLIC_ROBINHOOD_RPC_URL?.trim() || "";
   const explorerUrl = (process.env.NEXT_PUBLIC_ROBINHOOD_EXPLORER_URL?.trim() || "").replace(
     /\/+$/,
@@ -69,7 +72,7 @@ export function getServerConfig() {
   const dryRun = (process.env.CLAIM_DRY_RUN?.trim() || "true").toLowerCase() !== "false";
 
   const buyUrl = process.env.NEXT_PUBLIC_BUY_URL?.trim() || "";
-  const xUrl = process.env.NEXT_PUBLIC_X_URL?.trim() || "https://x.com/newyearpepe_rh";
+  const xUrl = process.env.NEXT_PUBLIC_X_URL?.trim() || "https://x.com/Pepe2027_rh";
   const tgUrl = process.env.NEXT_PUBLIC_TELEGRAM_URL?.trim() || "";
   const dexUrl = process.env.NEXT_PUBLIC_DEXSCREENER_URL?.trim() || "";
 

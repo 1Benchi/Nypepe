@@ -96,7 +96,7 @@ export function PepePfpMaker() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `nypepe-${config.badgeNumber || "2027"}${config.circleFrame ? "-circle" : ""}.png`;
+      a.download = `pepe27-${config.badgeNumber || "2027"}${config.circleFrame ? "-circle" : ""}.png`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -107,7 +107,7 @@ export function PepePfpMaker() {
   };
 
   const shareText = encodeURIComponent(
-    `Just created my PEPE #${config.badgeNumber || "2027"} for 2027 on Robinhood Chain!\n\nHold 500,000+ $NYPEPE, pop your champagne bottle & earn $10 in ETH from creator fees! 🍾🐸\n\n$NYPEPE #RobinhoodChain`
+    `Just created my PEPE #${config.badgeNumber || "2027"} for 2027 on Robinhood Chain!\n\nHold 500,000+ $PEPE27, pop your champagne bottle & earn $10 in ETH from creator fees! 🍾🐸\n\n$PEPE27 #RobinhoodChain`
   );
   const shareUrl = `https://twitter.com/intent/tweet?text=${shareText}`;
 
@@ -119,7 +119,7 @@ export function PepePfpMaker() {
             PEPE PFP MAKER 🎉
           </h2>
           <p className="mt-1 font-nunito text-[15px] sm:text-[16.5px] font-bold text-[#111712]/80">
-            Customize &amp; download your New Year Pepe profile picture!
+            Customize &amp; download your PEPE 2027 profile picture!
           </p>
         </div>
 
@@ -135,7 +135,7 @@ export function PepePfpMaker() {
                 <canvas
                   ref={previewCanvasRef}
                   className="h-full w-full block"
-                  aria-label="Customized New Year Pepe PFP preview"
+                  aria-label="Customized PEPE 2027 PFP preview"
                 />
                 {rendering && (
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#FFF8E6]/40 font-fredoka text-xs font-bold text-[#111712]">

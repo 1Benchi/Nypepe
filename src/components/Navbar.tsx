@@ -51,12 +51,12 @@ export function Navbar() {
             <span className="h-[36px] w-[36px] sm:h-[38px] sm:w-[38px] overflow-hidden rounded-[10px] border-[2.5px] border-[#111712] bg-[#A1DB9B] shrink-0">
               <img
                 src="/images/nypepe-logo.png"
-                alt="New Year Pepe logo"
+                alt="PEPE 2027 logo"
                 className="h-full w-full object-cover"
               />
             </span>
             <span className="brand-wordmark-green text-[22px] sm:text-[26px] leading-none tracking-wide">
-              NYPEPE
+              PEPE 2027
             </span>
           </a>
 
@@ -129,12 +129,12 @@ export function Navbar() {
               <span className="h-[42px] w-[42px] overflow-hidden rounded-[12px] border-[3px] border-[#111712] bg-[#A1DB9B] shadow-[0_3px_0_#111712] shrink-0">
                 <img
                   src="/images/nypepe-logo.png"
-                  alt="New Year Pepe logo"
+                  alt="PEPE 2027 logo"
                   className="h-full w-full object-cover"
                 />
               </span>
               <span className="brand-wordmark-green text-[28px] leading-none tracking-wide">
-                NYPEPE
+                PEPE 2027
               </span>
             </a>
 
@@ -172,7 +172,7 @@ export function Navbar() {
               {isConnected && address ? truncateAddress(address) : "Connect Wallet"}
             </button>
             <p className="font-fredoka text-[13px] font-bold uppercase tracking-widest text-[#111712]/70">
-              $NYPEPE · Robinhood Chain
+              $PEPE27 · Robinhood Chain
             </p>
           </div>
         </div>

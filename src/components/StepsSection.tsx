@@ -4,7 +4,7 @@ const STEPS = [
   {
     num: "01",
     title: "Buy 500K+",
-    body: "Get 500,000+ $NYPEPE on Robinhood Chain DEX.",
+    body: "Get 500,000+ $PEPE27 on Robinhood Chain DEX.",
     tiltClass: "md:-rotate-[2deg]",
   },
   {

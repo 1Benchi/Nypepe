@@ -64,7 +64,7 @@ function useLabelTexture(): THREE.CanvasTexture {
       ctx.font = "900 76px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("$NYPEPE", 256, 108);
+      ctx.fillText("$PEPE27", 256, 108);
 
       ctx.fillStyle = "#111712";
       ctx.font = "800 44px sans-serif";

@@ -32,9 +32,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "New Year Pepe ($NYPEPE) — Robinhood Chain",
+  title: "PEPE 2027 ($PEPE27) — Robinhood Chain",
   description:
-    "Hold 500,000+ $NYPEPE on Robinhood Chain, pop your champagne bottle, and claim $10 in ETH from creator fees. One claim per honest wallet.",
+    "Hold 500,000+ $PEPE27 on Robinhood Chain, pop your champagne bottle, and claim $10 in ETH from creator fees. One claim per honest wallet.",
   icons: {
     icon: "/images/nypepe-logo.png",
     apple: "/images/nypepe-logo.png",

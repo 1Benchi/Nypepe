@@ -10,8 +10,11 @@ function formatShortCA(ca: string): string {
 }
 
 export function Footer() {
-  const tokenCA = process.env.NEXT_PUBLIC_NYPEPE_CA?.trim() || "";
-  const xUrl = process.env.NEXT_PUBLIC_X_URL?.trim() || "https://x.com/newyearpepe_rh";
+  const tokenCA =
+    process.env.NEXT_PUBLIC_PEPE27_CA?.trim() ||
+    process.env.NEXT_PUBLIC_NYPEPE_CA?.trim() ||
+    "";
+  const xUrl = process.env.NEXT_PUBLIC_X_URL?.trim() || "https://x.com/Pepe2027_rh";
   const dexUrl = process.env.NEXT_PUBLIC_DEXSCREENER_URL?.trim() || "#";
 
   const [copied, setCopied] = useState(false);
@@ -58,11 +61,11 @@ export function Footer() {
 
         <div className="relative z-10 mx-auto flex max-w-[820px] flex-col items-center">
           <div className="footer-wordmark-gold text-[clamp(3.2rem,8.5vw,5.4rem)] leading-none select-none drop-shadow-[0_6px_0_rgba(17,23,18,0.28)]">
-            $NYPEPE
+            $PEPE27
           </div>
 
           <p className="hero-sub-outlined mt-3 text-[15px] sm:text-[18px] uppercase tracking-widest">
-            NEW YEAR PEPE &nbsp;✦&nbsp; ROBINHOOD CHAIN
+            PEPE 2027 &nbsp;✦&nbsp; ROBINHOOD CHAIN
           </p>
 
           {/* Glossy Centered Cream CA + COPY Pill */}
@@ -116,7 +119,7 @@ export function Footer() {
           </div>
 
           <p className="mt-8 rounded-full border-2 border-[#111712]/40 bg-[#0A2916]/45 px-4 py-1.5 font-nunito text-[12.5px] sm:text-[13.5px] font-bold text-white drop-shadow-[0_1px_0_rgba(17,23,18,0.85)] backdrop-blur-xs">
-            © 2027 $NYPEPE on Robinhood Chain. Not financial advice. Memecoin entertainment only. Pop responsibly.
+            © 2027 $PEPE27 on Robinhood Chain. Not financial advice. Memecoin entertainment only. Pop responsibly.
           </p>
         </div>
       </footer>

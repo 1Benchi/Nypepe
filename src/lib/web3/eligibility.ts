@@ -139,7 +139,7 @@ export async function checkWalletEligibility(
         address,
         balanceFormatted,
         minHoldTokens: cfg.minHoldTokens,
-        message: `Live balance: ${balanceFormatted} $NYPEPE. Blockscout Explorer API URL is not configured yet for stateless prior-claim verification.`,
+        message: `Live balance: ${balanceFormatted} $PEPE27. Blockscout Explorer API URL is not configured yet for stateless prior-claim verification.`,
       };
     }
 
@@ -231,7 +231,7 @@ export async function checkWalletEligibility(
           minHoldTokens: cfg.minHoldTokens,
           taintedSender: taintedTransfer.from,
           message:
-            "Blocked: this wallet received $NYPEPE directly from a wallet that already claimed its reward.",
+            "Blocked: this wallet received $PEPE27 directly from a wallet that already claimed its reward.",
         };
       }
     }
@@ -247,7 +247,7 @@ export async function checkWalletEligibility(
         balanceFormatted,
         minHoldTokens: cfg.minHoldTokens,
         shortfallFormatted,
-        message: `You hold ${balanceFormatted} $NYPEPE. You need ${shortfallFormatted} more to reach ${cfg.minHoldTokens.toLocaleString("en-US")}.`,
+        message: `You hold ${balanceFormatted} $PEPE27. You need ${shortfallFormatted} more to reach ${cfg.minHoldTokens.toLocaleString("en-US")}.`,
       };
     }
 
@@ -259,7 +259,7 @@ export async function checkWalletEligibility(
       address,
       balanceFormatted,
       minHoldTokens: cfg.minHoldTokens,
-      message: `Eligible! Live balance: ${balanceFormatted} $NYPEPE. Pop your bottle to claim $${cfg.rewardUsd} in ETH!`,
+      message: `Eligible! Live balance: ${balanceFormatted} $PEPE27. Pop your bottle to claim $${cfg.rewardUsd} in ETH!`,
     };
   } catch (err) {
     return {

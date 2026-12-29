@@ -10,10 +10,13 @@ function formatShortCA(ca: string): string {
 }
 
 const HERO_COPY =
-  "2027 is almost here and Pepe is bringing the champagne to Robinhood Chain. Hold 500,000+ $NYPEPE, pop your bottle, and earn rewards in ETH from creator fees.";
+  "2027 is almost here and Pepe is bringing the champagne to Robinhood Chain. Hold 500,000+ $PEPE27, pop your bottle, and earn rewards in ETH from creator fees.";
 
 export function HeroSection() {
-  const tokenCA = process.env.NEXT_PUBLIC_NYPEPE_CA?.trim() || "";
+  const tokenCA =
+    process.env.NEXT_PUBLIC_PEPE27_CA?.trim() ||
+    process.env.NEXT_PUBLIC_NYPEPE_CA?.trim() ||
+    "";
   const buyUrl = process.env.NEXT_PUBLIC_BUY_URL?.trim() || "#pop";
   const isExternalBuy = buyUrl.startsWith("http");
 
@@ -40,9 +43,8 @@ export function HeroSection() {
         {/* Left Column */}
         <div className="lg:col-span-5 flex flex-col items-start pl-2">
           <h1 className="hero-title-outlined -rotate-[3deg] text-[clamp(3.6rem,6.5vw,5.6rem)] leading-[0.92] select-none">
-            <span className="block text-[#FFF9EA]">NEW</span>
-            <span className="block text-[#FFF9EA]">YEAR</span>
-            <span className="block text-[#F4C844]">PEPE!</span>
+            <span className="block text-[#FFF9EA]">PEPE</span>
+            <span className="block text-[#F4C844]">2027!</span>
           </h1>
 
           <p className="hero-sub-outlined mt-6 max-w-[440px] text-[19px] xl:text-[20px] leading-[1.35]">
@@ -54,7 +56,7 @@ export function HeroSection() {
         <div className="lg:col-span-7 flex justify-end items-end -mb-10">
           <img
             src="/images/hero-nypepe-pop.png"
-            alt="New Year Pepe popping a 2027 champagne bottle for $10 ETH"
+            alt="PEPE 2027 popping a 2027 champagne bottle for $10 ETH"
             className="animate-pepe-float w-full max-w-[540px] object-contain drop-shadow-[0_10px_0_rgba(17,23,18,0.22)] select-none"
           />
         </div>
@@ -63,8 +65,8 @@ export function HeroSection() {
       {/* === MOBILE & TABLET (< lg) Vertical Poster Choreography === */}
       <div className="lg:hidden flex flex-col items-center text-center max-w-[480px] mx-auto relative z-10 pt-2">
         <h1 className="hero-title-outlined -rotate-[1.5deg] text-[2.85rem] sm:text-[3.7rem] leading-[0.93] select-none">
-          <span className="block text-[#FFF9EA]">NEW YEAR</span>
-          <span className="block text-[#F4C844]">PEPE!</span>
+          <span className="block text-[#FFF9EA]">PEPE</span>
+          <span className="block text-[#F4C844]">2027!</span>
         </h1>
 
         <p className="hero-sub-outlined mt-3.5 max-w-[355px] sm:max-w-[410px] text-[15.5px] sm:text-[17.5px] leading-[1.34]">
@@ -73,7 +75,7 @@ export function HeroSection() {
 
         <img
           src="/images/hero-nypepe-pop.png"
-          alt="New Year Pepe popping champagne"
+          alt="PEPE 2027 popping champagne"
           className="animate-pepe-float w-[86%] max-w-[310px] sm:max-w-[375px] mx-auto mt-2 -mb-3 relative z-10 object-contain drop-shadow-[0_8px_0_rgba(17,23,18,0.22)] select-none"
         />
       </div>
@@ -120,7 +122,7 @@ export function HeroSection() {
               rel={isExternalBuy ? "noopener noreferrer" : undefined}
               className="cartoon-btn flex h-[46px] md:h-[50px] items-center justify-center rounded-full bg-[#F4C844] hover:bg-[#E5B832] px-3 sm:px-6 font-fredoka text-[13.5px] sm:text-[15.5px] font-bold uppercase tracking-wide text-[#111712] whitespace-nowrap"
             >
-              BUY $NYPEPE
+              BUY $PEPE27
             </a>
           </div>
         </div>
