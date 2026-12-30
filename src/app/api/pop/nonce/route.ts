@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAddress } from "viem";
 import { z } from "zod";
 import { createClaimChallenge } from "@/lib/web3/hmac";
+import { isValidSolanaAddress } from "@/lib/web3/solana";
 
 export const dynamic = "force-dynamic";
 
@@ -13,9 +13,9 @@ export async function POST(req: NextRequest) {
   try {
     const raw = await req.json();
     const parsed = NonceBodySchema.safeParse(raw);
-    if (!parsed.success || !isAddress(parsed.data.address.trim())) {
+    if (!parsed.success || !isValidSolanaAddress(parsed.data.address.trim())) {
       return NextResponse.json(
-        { error: "Enter a valid 0x Robinhood Chain wallet address." },
+        { error: "Enter a valid Solana wallet address." },
         { status: 400 }
       );
     }

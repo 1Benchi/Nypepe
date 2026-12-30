@@ -10,7 +10,7 @@ function formatShortCA(ca: string): string {
 }
 
 const HERO_COPY =
-  "2027 is almost here and Pepe is bringing the champagne to Robinhood Chain. Hold 500,000+ $PEPE27, pop your bottle, and earn rewards in ETH from creator fees.";
+  "2027 is almost here and Pepe is bringing the champagne to Solana. Hold 500,000+ $PEPE27, pop your bottle, and earn rewards in SOL from creator fees.";
 
 export function HeroSection() {
   const tokenCA =
@@ -56,7 +56,7 @@ export function HeroSection() {
         <div className="lg:col-span-7 flex justify-end items-end -mb-10">
           <img
             src="/images/hero-nypepe-pop.png"
-            alt="PEPE 2027 popping a 2027 champagne bottle for $10 ETH"
+            alt="PEPE 2027 popping a 2027 champagne bottle for $10 SOL"
             className="animate-pepe-float w-full max-w-[540px] object-contain drop-shadow-[0_10px_0_rgba(17,23,18,0.22)] select-none"
           />
         </div>

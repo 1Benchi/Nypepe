@@ -1,19 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAddress, verifyMessage, type Address, type Hex } from "viem";
-import { z } from "zod";
 import {
-  CLAIM_MEMO_HEX,
-  getRobinhoodPublicClient,
-  getRobinhoodWalletClient,
-  getServerConfig,
-} from "@/lib/web3/chain";
+  PublicKey,
+  SystemProgram,
+  Transaction,
+  TransactionInstruction,
+  sendAndConfirmTransaction,
+} from "@solana/web3.js";
+import bs58 from "bs58";
+import nacl from "tweetnacl";
+import { z } from "zod";
 import { checkWalletEligibility } from "@/lib/web3/eligibility";
-import { computeRewardEthWei } from "@/lib/web3/eth-price";
 import { buildClaimMessage, verifyClaimChallenge } from "@/lib/web3/hmac";
+import { computeRewardSolLamports } from "@/lib/web3/sol-price";
+import {
+  CLAIM_MEMO_TEXT,
+  MEMO_PROGRAM_ID,
+  buildSolscanTxUrl,
+  getServerConfig,
+  getSolanaConnection,
+  getTreasuryKeypair,
+  isValidSolanaAddress,
+} from "@/lib/web3/solana";
 
 export const dynamic = "force-dynamic";
 
-// In-process per-address mutex to prevent concurrent double-clicks inside the same block
+// In-process per-address mutex to prevent concurrent double-clicks
 const inFlightAddresses = new Set<string>();
 
 const ClaimBodySchema = z.object({
@@ -41,23 +52,27 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { address, payload, hmac, signature } = parsed.data;
-    if (!isAddress(address)) {
+    const { address: rawAddr, payload, hmac, signature } = parsed.data;
+    const address = rawAddr.trim();
+
+    if (!isValidSolanaAddress(address)) {
       return NextResponse.json(
-        { status: "INVALID_ADDRESS", message: "Invalid wallet address." },
+        { status: "INVALID_ADDRESS", message: "Invalid Solana wallet address." },
         { status: 400 }
       );
     }
 
-    const addrLower = address.toLowerCase();
-    if (payload.address.toLowerCase() !== addrLower) {
+    if (payload.address !== address) {
       return NextResponse.json(
-        { status: "ADDRESS_MISMATCH", message: "Signed challenge does not match wallet address." },
+        {
+          status: "ADDRESS_MISMATCH",
+          message: "Signed challenge does not match wallet address.",
+        },
         { status: 400 }
       );
     }
 
-    // 1. Verify stateless HMAC token + 5-min TTL
+    // 1. Verify stateless HMAC challenge + 5-min TTL
     const hmacCheck = verifyClaimChallenge(payload, hmac);
     if (!hmacCheck.valid) {
       return NextResponse.json(
@@ -66,13 +81,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Verify EIP-191 wallet signature
+    // 2. Verify Solana Ed25519 signature (base58)
     const expectedMessage = buildClaimMessage(payload);
-    const sigValid = await verifyMessage({
-      address: address as Address,
-      message: expectedMessage,
-      signature: signature as Hex,
-    }).catch(() => false);
+    let sigValid = false;
+    try {
+      const msgBytes = new TextEncoder().encode(expectedMessage);
+      const sigBytes = bs58.decode(signature);
+      const pubkeyBytes = new PublicKey(address).toBytes();
+      sigValid =
+        sigBytes.length === 64 &&
+        nacl.sign.detached.verify(msgBytes, sigBytes, pubkeyBytes);
+    } catch {
+      sigValid = false;
+    }
 
     if (!sigValid) {
       return NextResponse.json(
@@ -82,7 +103,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Acquire in-process mutex against simultaneous double-click race conditions
-    if (inFlightAddresses.has(addrLower)) {
+    if (inFlightAddresses.has(address)) {
       return NextResponse.json(
         {
           status: "ALREADY_PROCESSING",
@@ -91,17 +112,16 @@ export async function POST(req: NextRequest) {
         { status: 409 }
       );
     }
-    lockKey = addrLower;
+    lockKey = address;
     inFlightAddresses.add(lockKey);
 
-    // 4. Re-run all 3 live on-chain eligibility checks statelessly
+    // 4. Re-run all 3 stateless Solana on-chain checks
     const eligibility = await checkWalletEligibility(address);
     const cfg = getServerConfig();
-    const treasury = getRobinhoodWalletClient();
-    const publicClient = getRobinhoodPublicClient();
+    const treasury = getTreasuryKeypair();
 
     // 5. Never fabricate a fake TX hash when treasury isn't armed or dry-run is true
-    if (cfg.dryRun || !treasury || !publicClient) {
+    if (cfg.dryRun || !treasury || !cfg.tokenCA) {
       return NextResponse.json({
         status: "TREASURY_NOT_ARMED",
         eligibility,
@@ -126,34 +146,40 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 6. Compute live $10 ETH spot amount capped by CLAIM_MAX_ETH_PER_POP
-    const quote = await computeRewardEthWei(
+    // 6. Compute live $10 SOL lamports capped by CLAIM_MAX_SOL_PER_POP
+    const quote = await computeRewardSolLamports(
       cfg.rewardUsd,
-      cfg.fallbackEth,
-      cfg.maxEthCap
+      cfg.fallbackSol,
+      cfg.maxSolCap
     );
 
-    // 7. Broadcast native ETH transfer with permanent "NYPEPE27" hex memo calldata
-    const txHash = await treasury.walletClient.sendTransaction({
-      account: treasury.account,
-      chain: treasury.chain,
-      to: address as Address,
-      value: quote.ethWei,
-      data: CLAIM_MEMO_HEX,
+    // 7. Broadcast SOL transfer + permanent SPL Memo "PEPE27"
+    const connection = getSolanaConnection();
+    const tx = new Transaction().add(
+      SystemProgram.transfer({
+        fromPubkey: treasury.publicKey,
+        toPubkey: new PublicKey(address),
+        lamports: quote.lamports,
+      }),
+      new TransactionInstruction({
+        keys: [{ pubkey: treasury.publicKey, isSigner: true, isWritable: false }],
+        programId: MEMO_PROGRAM_ID,
+        data: Buffer.from(CLAIM_MEMO_TEXT, "utf-8"),
+      })
+    );
+
+    const txSig = await sendAndConfirmTransaction(connection, tx, [treasury], {
+      commitment: "confirmed",
     });
-
-    await publicClient.waitForTransactionReceipt({ hash: txHash });
-
-    const explorerUrl = cfg.explorerUrl ? `${cfg.explorerUrl}/tx/${txHash}` : undefined;
 
     return NextResponse.json({
       status: "POPPED",
-      txHash,
-      explorerUrl,
-      ethSent: quote.ethFormatted,
-      ethUsdPrice: quote.ethUsdPrice,
+      txHash: txSig,
+      explorerUrl: buildSolscanTxUrl(cfg.explorerUrl, txSig),
+      solSent: quote.solFormatted,
+      solUsdPrice: quote.solUsdPrice,
       priceSource: quote.priceSource,
-      message: `Cheers! Sent ${quote.ethFormatted} ETH (~$${cfg.rewardUsd}) to your Robinhood wallet.`,
+      message: `Cheers! Sent ${quote.solFormatted} SOL (~$${cfg.rewardUsd}) to your Solana wallet.`,
     });
   } catch (err) {
     return NextResponse.json(
@@ -162,7 +188,7 @@ export async function POST(req: NextRequest) {
         message:
           err instanceof Error
             ? err.message
-            : "Unexpected error while broadcasting reward payout.",
+            : "Unexpected error while broadcasting SOL reward payout.",
       },
       { status: 500 }
     );

@@ -2,11 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
-import { useAccount } from "wagmi";
-import { useWalletModal } from "@/components/Web3Provider";
+import { useSolanaWallet } from "@/components/Web3Provider";
 
 function truncateAddress(addr: string): string {
-  return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+  return `${addr.slice(0, 4)}...${addr.slice(-4)}`;
 }
 
 const NAV_LINKS = [
@@ -18,8 +17,7 @@ const NAV_LINKS = [
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { address, isConnected } = useAccount();
-  const { open } = useWalletModal();
+  const { address, isConnected, open } = useSolanaWallet();
 
   const handleConnect = () => {
     setMobileOpen(false);
@@ -172,7 +170,7 @@ export function Navbar() {
               {isConnected && address ? truncateAddress(address) : "Connect Wallet"}
             </button>
             <p className="font-fredoka text-[13px] font-bold uppercase tracking-widest text-[#111712]/70">
-              $PEPE27 · Robinhood Chain
+              $PEPE27 · Solana
             </p>
           </div>
         </div>

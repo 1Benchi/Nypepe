@@ -65,7 +65,7 @@ export function Footer() {
           </div>
 
           <p className="hero-sub-outlined mt-3 text-[15px] sm:text-[18px] uppercase tracking-widest">
-            PEPE 2027 &nbsp;✦&nbsp; ROBINHOOD CHAIN
+            PEPE 2027 &nbsp;✦&nbsp; SOLANA
           </p>
 
           {/* Glossy Centered Cream CA + COPY Pill */}
@@ -119,7 +119,7 @@ export function Footer() {
           </div>
 
           <p className="mt-8 rounded-full border-2 border-[#111712]/40 bg-[#0A2916]/45 px-4 py-1.5 font-nunito text-[12.5px] sm:text-[13.5px] font-bold text-white drop-shadow-[0_1px_0_rgba(17,23,18,0.85)] backdrop-blur-xs">
-            © 2027 $PEPE27 on Robinhood Chain. Not financial advice. Memecoin entertainment only. Pop responsibly.
+            © 2027 $PEPE27 on Solana. Not financial advice. Memecoin entertainment only. Pop responsibly.
           </p>
         </div>
       </footer>

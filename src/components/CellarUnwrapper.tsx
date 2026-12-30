@@ -12,11 +12,11 @@ import {
   ShieldAlert,
   Wallet,
 } from "lucide-react";
-import { isAddress } from "viem";
-import { useAccount, useSignMessage } from "wagmi";
 import { playChampagnePopSound } from "@/lib/audio/champagne-sound";
-import { useWalletModal } from "@/components/Web3Provider";
+import { useSolanaWallet } from "@/components/Web3Provider";
 import type { EligibilityResult } from "@/lib/web3/eligibility";
+
+const SOLANA_BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 const ChampagneCrate3D = dynamic(() => import("@/components/ChampagneCrate3D"), {
   ssr: false,
@@ -32,7 +32,7 @@ interface ClaimOutcome {
   message: string;
   txHash?: string;
   explorerUrl?: string;
-  ethSent?: string;
+  solSent?: string;
 }
 
 function fireChampagneConfetti() {
@@ -46,9 +46,12 @@ function fireChampagneConfetti() {
 }
 
 export function CellarUnwrapper() {
-  const { address: connectedAddress, isConnected } = useAccount();
-  const { signMessageAsync } = useSignMessage();
-  const { open: openWalletModal } = useWalletModal();
+  const {
+    address: connectedAddress,
+    isConnected,
+    signMessage,
+    open: openWalletModal,
+  } = useSolanaWallet();
 
   const [walletInput, setWalletInput] = useState("");
   const [checking, setChecking] = useState(false);
@@ -57,7 +60,7 @@ export function CellarUnwrapper() {
   const [claimOutcome, setClaimOutcome] = useState<ClaimOutcome | null>(null);
   const [popTrigger, setPopTrigger] = useState(0);
 
-  // Auto-fill input when wallet connects
+  // Auto-fill input when Solana wallet connects
   useEffect(() => {
     if (isConnected && connectedAddress) {
       setWalletInput(connectedAddress);
@@ -65,16 +68,18 @@ export function CellarUnwrapper() {
   }, [isConnected, connectedAddress]);
 
   const trimmedInput = walletInput.trim();
+  const isValidFormat = SOLANA_BASE58_RE.test(trimmedInput);
+  // Solana base58 addresses are case-sensitive!
   const isExactWalletConnected = Boolean(
     isConnected &&
       connectedAddress &&
-      isAddress(trimmedInput) &&
-      connectedAddress.toLowerCase() === trimmedInput.toLowerCase()
+      isValidFormat &&
+      connectedAddress === trimmedInput
   );
 
   const runEligibilityCheck = useCallback(async (addr: string) => {
     const trimmed = addr.trim();
-    if (!isAddress(trimmed)) {
+    if (!SOLANA_BASE58_RE.test(trimmed)) {
       setEligibility(null);
       return null;
     }
@@ -93,7 +98,6 @@ export function CellarUnwrapper() {
         valid: true,
         eligible: false,
         reason: "RPC_ERROR",
-        previewMode: false,
         address: trimmed,
         balanceFormatted: null,
         minHoldTokens: 500000,
@@ -106,9 +110,9 @@ export function CellarUnwrapper() {
     }
   }, []);
 
-  // Debounced live check when typing or pasting a valid 42-char address
+  // Debounced live check when typing or pasting a valid Solana address
   useEffect(() => {
-    if (!isAddress(trimmedInput)) {
+    if (!isValidFormat) {
       setEligibility(null);
       setClaimOutcome(null);
       return;
@@ -117,7 +121,7 @@ export function CellarUnwrapper() {
       void runEligibilityCheck(trimmedInput);
     }, 380);
     return () => window.clearTimeout(timer);
-  }, [trimmedInput, runEligibilityCheck]);
+  }, [trimmedInput, isValidFormat, runEligibilityCheck]);
 
   const triggerVisualPop = () => {
     setPopTrigger((n) => n + 1);
@@ -133,10 +137,10 @@ export function CellarUnwrapper() {
       return;
     }
 
-    if (!isAddress(trimmedInput)) {
+    if (!isValidFormat) {
       setClaimOutcome({
         status: "INVALID_ADDRESS",
-        message: "Please enter a valid 0x Robinhood Chain wallet address.",
+        message: "Please enter a valid Solana wallet address.",
       });
       return;
     }
@@ -156,23 +160,21 @@ export function CellarUnwrapper() {
         return;
       }
 
-      // Enforce that the exact eligible wallet must be connected to sign & receive rewards
+      // Enforce that the exact eligible Solana wallet must be connected to sign & receive SOL rewards
       const exactMatch = Boolean(
-        isConnected &&
-          connectedAddress &&
-          connectedAddress.toLowerCase() === trimmedInput.toLowerCase()
+        isConnected && connectedAddress && connectedAddress === trimmedInput
       );
       if (!exactMatch) {
         setClaimOutcome({
           status: "CONNECT_TO_SIGN",
           message:
-            "This wallet is eligible! You must connect this exact wallet to sign and receive your $10 ETH reward.",
+            "This wallet is eligible! You must connect this exact Solana wallet to sign and receive your $10 SOL reward.",
         });
         openWalletModal();
         return;
       }
 
-      // Perform gasless EIP-191 signature + stateless payout
+      // Gasless Ed25519 signature + stateless SOL payout
       const nonceRes = await fetch("/api/pop/nonce", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -196,7 +198,7 @@ export function CellarUnwrapper() {
         hmac: string;
       };
 
-      const signature = await signMessageAsync({ message: challenge.message });
+      const signature = await signMessage(challenge.message);
 
       const claimRes = await fetch("/api/pop/claim", {
         method: "POST",
@@ -242,7 +244,7 @@ export function CellarUnwrapper() {
   })();
 
   const statusBadgeText = (() => {
-    if (claimOutcome?.status === "POPPED") return "POPPED! $10 ETH SENT";
+    if (claimOutcome?.status === "POPPED") return "POPPED! $10 SOL SENT";
     if (claimOutcome?.status === "TREASURY_NOT_ARMED") return "CLAIMS PAUSED";
     if (needsWalletConnection || claimOutcome?.status === "CONNECT_TO_SIGN") {
       return "CONNECT WALLET TO CLAIM";
@@ -257,7 +259,7 @@ export function CellarUnwrapper() {
         return "ALREADY POPPED";
       case "TRANSFERRED_FROM_CLAIMED_WALLET":
         return "TRANSFERRED FROM CLAIMED WALLET";
-      case "PREVIEW_MODE":
+      case "NOT_CONFIGURED":
         return "NOT CONFIGURED";
       default:
         return "CHECK STATUS";
@@ -267,7 +269,7 @@ export function CellarUnwrapper() {
   const statusMessage = (() => {
     if (claimOutcome?.message) return claimOutcome.message;
     if (needsWalletConnection) {
-      return "This wallet is eligible! You must connect this exact wallet to sign and receive your $10 ETH reward.";
+      return "This wallet is eligible! You must connect this exact Solana wallet to sign and receive your $10 SOL reward.";
     }
     return eligibility?.message || "";
   })();
@@ -276,7 +278,7 @@ export function CellarUnwrapper() {
     <section id="pop" className="bg-[#FBF3DF] pt-14 pb-10 px-4">
       <div className="mx-auto max-w-[780px] rounded-[26px] border-[3.5px] border-[#111712] bg-[#FFF9EB] p-5 sm:p-9 text-center shadow-[7px_7px_0_#111712]">
         <h2 className="font-display text-3xl sm:text-4xl text-[#111712] tracking-wide">
-          Pop the crate to claim your ETH
+          Pop the crate to claim your SOL
         </h2>
 
         {/* Interactive 3D WebGL Wooden Crate & Champagne Bottle */}
@@ -290,7 +292,7 @@ export function CellarUnwrapper() {
 
         {/* 3 Crisp Outlined Info Pills */}
         <div className="mb-4 flex flex-wrap justify-center gap-2">
-          {["500,000+ $PEPE27", "$10 IN ETH", "CREATOR FEES"].map((pill) => (
+          {["500,000+ $PEPE27", "$10 IN SOL", "CREATOR FEES"].map((pill) => (
             <span
               key={pill}
               className="rounded-full border-[2.5px] border-[#111712] bg-white px-3.5 py-1 font-fredoka text-[12px] sm:text-[13px] font-bold uppercase tracking-wide text-[#111712] shadow-[0_2px_0_#111712]"
@@ -306,8 +308,8 @@ export function CellarUnwrapper() {
             type="text"
             value={walletInput}
             onChange={(e) => setWalletInput(e.target.value)}
-            placeholder="Enter Robinhood Wallet Address (0x...)"
-            aria-label="Robinhood Wallet Address"
+            placeholder="Enter Solana Wallet Address..."
+            aria-label="Solana Wallet Address"
             className="h-[50px] w-full rounded-[14px] border-[2.5px] border-[#111712] bg-white px-4 font-mono text-[14px] sm:text-[15.5px] font-semibold text-[#111712] placeholder:text-[#111712]/45 focus:outline-none focus:ring-4 focus:ring-[#F4C844]/60"
           />
           {checking && (
@@ -333,7 +335,7 @@ export function CellarUnwrapper() {
         </button>
 
         <p className="mt-3.5 font-fredoka text-[12.5px] sm:text-[13.5px] font-semibold text-[#111712]/80">
-          ★ 1 Claim per eligible Robinhood wallet · Must hold 500K+ $PEPE27 ★
+          ★ 1 Claim per eligible Solana wallet · Must hold 500K+ $PEPE27 ★
         </p>
 
         {/* Live On-Chain Status Drawer */}
@@ -400,7 +402,7 @@ export function CellarUnwrapper() {
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   <span className="font-mono text-[12px] font-bold text-[#111712]/80">
                     TX:{" "}
-                    {(claimOutcome?.txHash || eligibility?.claimTxHash || "").slice(0, 10)}
+                    {(claimOutcome?.txHash || eligibility?.claimTxHash || "").slice(0, 8)}
                     ...
                     {(claimOutcome?.txHash || eligibility?.claimTxHash || "").slice(-8)}
                   </span>
@@ -411,7 +413,7 @@ export function CellarUnwrapper() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 rounded-full border-2 border-[#111712] bg-[#F4C844] px-2.5 py-0.5 font-fredoka text-[12px] font-bold text-[#111712] hover:bg-[#E5B832]"
                     >
-                      View on Blockscout
+                      View on Solscan
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                   )}

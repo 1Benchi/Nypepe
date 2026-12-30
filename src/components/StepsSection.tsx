@@ -4,19 +4,19 @@ const STEPS = [
   {
     num: "01",
     title: "Buy 500K+",
-    body: "Get 500,000+ $PEPE27 on Robinhood Chain DEX.",
+    body: "Get 500,000+ $PEPE27 on Solana (Pump.fun / DEX).",
     tiltClass: "md:-rotate-[2deg]",
   },
   {
     num: "02",
     title: "Connect Wallet",
-    body: "Connect your Robinhood wallet to verify holdings.",
+    body: "Connect your Solana wallet to verify holdings.",
     tiltClass: "md:rotate-0",
   },
   {
     num: "03",
-    title: "Claim $10 ETH",
-    body: "Pop your champagne and claim $10 ETH creator rewards!",
+    title: "Claim $10 SOL",
+    body: "Pop your champagne and claim $10 SOL creator rewards!",
     tiltClass: "md:rotate-[2deg]",
   },
 ];

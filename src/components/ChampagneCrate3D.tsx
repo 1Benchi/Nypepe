@@ -93,7 +93,7 @@ function useTagTexture(): THREE.CanvasTexture {
       ctx.font = "900 54px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("$10 ETH", 128, 66);
+      ctx.fillText("$10 SOL", 128, 66);
     }
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -279,7 +279,7 @@ function ProceduralChampagneCrate({
       }
     }
 
-    // Parabolic 3D cork + "$10 ETH" tag launch
+    // Parabolic 3D cork + "$10 SOL" tag launch
     if (corkRef.current) {
       if (elapsed >= 0 && elapsed < 2.6) {
         const t = elapsed;
@@ -422,7 +422,7 @@ function ProceduralChampagneCrate({
         </group>
       </group>
 
-      {/* === LAUNCHING 3D CORK + "$10 ETH" TAG === */}
+      {/* === LAUNCHING 3D CORK + "$10 SOL" TAG === */}
       <group ref={corkRef} position={[0.32, 1.09, 0]} rotation={[0, 0, -0.34]}>
         {/* Natural cork cylinder */}
         <mesh position={[0, 0.14, 0]}>
@@ -442,7 +442,7 @@ function ProceduralChampagneCrate({
           <meshBasicMaterial color="#111712" />
         </mesh>
 
-        {/* Golden "$10 ETH" price tag */}
+        {/* Golden "$10 SOL" price tag */}
         <group position={[0.62, -0.02, 0]} rotation={[0, 0, 0.16]}>
           <mesh>
             <boxGeometry args={[0.68, 0.34, 0.045]} />

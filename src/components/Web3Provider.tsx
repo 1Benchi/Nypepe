@@ -1,196 +1,125 @@
 "use client";
 
-import React, { createContext, useContext, useMemo, useState } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  WagmiProvider,
-  createConfig,
-  http,
-  useAccount,
-  useConnect,
-  useDisconnect,
-} from "wagmi";
-import { createConnector, injected } from "@wagmi/core";
-import { mainnet } from "wagmi/chains";
-import { defineChain, getAddress, type Address } from "viem";
-import { Check, Copy, LogOut, QrCode, Wallet, X } from "lucide-react";
+import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
+import bs58 from "bs58";
+import { Check, Copy, ExternalLink, LogOut, Wallet, X } from "lucide-react";
 
-const rawChainId = process.env.NEXT_PUBLIC_ROBINHOOD_CHAIN_ID?.trim();
-const parsedChainId = rawChainId ? Number(rawChainId) : NaN;
-const rpcUrl = process.env.NEXT_PUBLIC_ROBINHOOD_RPC_URL?.trim();
-const explorerUrl = process.env.NEXT_PUBLIC_ROBINHOOD_EXPLORER_URL?.trim();
-
-const customRobinhoodChain =
-  Number.isInteger(parsedChainId) && parsedChainId > 0 && rpcUrl
-    ? defineChain({
-        id: parsedChainId,
-        name: "Robinhood Chain",
-        nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
-        rpcUrls: { default: { http: [rpcUrl] } },
-        blockExplorers: explorerUrl
-          ? { default: { name: "Robinhood Explorer", url: explorerUrl } }
-          : undefined,
-      })
-    : null;
-
-const projectId =
-  process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID?.trim() ||
-  "3f3c3cf1cc9506d46bc595636923c671";
-
-const activeChain = customRobinhoodChain ?? mainnet;
-
-type WCProviderLike = {
-  accounts: string[];
-  chainId: number;
-  connected: boolean;
-  connect: () => Promise<string[]>;
+interface InjectedSolanaProvider {
+  isPhantom?: boolean;
+  isSolflare?: boolean;
+  isBackpack?: boolean;
+  publicKey?: { toBase58: () => string } | null;
+  connect: (opts?: { onlyIfTrusted?: boolean }) => Promise<{
+    publicKey: { toBase58: () => string };
+  }>;
   disconnect: () => Promise<void>;
-  request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
-  on: (event: string, listener: (...args: never[]) => void) => void;
-  removeListener: (event: string, listener: (...args: never[]) => void) => void;
-};
-
-/**
- * Ultra-light lazy WalletConnect connector — imports @walletconnect/ethereum-provider
- * ONLY when a user clicks "WalletConnect QR" in the browser, keeping SSR/dev startup
- * free of MetaMask/Coinbase/Safe/Porto barrel SDK bloat.
- */
-function lazyWalletConnectConnector(wcProjectId: string, chainId: number) {
-  let providerInstance: WCProviderLike | null = null;
-
-  return createConnector<WCProviderLike>((config) => ({
-    id: "walletConnect",
-    name: "WalletConnect",
-    type: "walletConnect",
-    async getProvider() {
-      if (providerInstance) return providerInstance;
-      const mod = await import("@walletconnect/ethereum-provider");
-      const EthereumProvider = mod.default;
-      const origin =
-        typeof window !== "undefined"
-          ? window.location.origin
-          : "https://nypepe.app";
-      const provider = await EthereumProvider.init({
-        projectId: wcProjectId,
-        chains: [chainId],
-        optionalChains: [1],
-        showQrModal: true,
-        metadata: {
-          name: "PEPE 2027 ($PEPE27)",
-          description:
-            "Hold 500,000+ $PEPE27 on Robinhood Chain, pop your champagne bottle, and claim $10 in ETH.",
-          url: origin,
-          icons: [`${origin}/images/nypepe-logo.png`],
-        },
-      });
-      providerInstance = provider as unknown as WCProviderLike;
-      return providerInstance;
-    },
-    async connect(parameters) {
-      const provider = await this.getProvider();
-      const accounts = (await provider.connect()).map((a) => getAddress(a));
-      const connectedChainId = Number(
-        (await provider.request({ method: "eth_chainId" })) as string
-      );
-      provider.on("accountsChanged", this.onAccountsChanged);
-      provider.on("chainChanged", this.onChainChanged);
-      provider.on("disconnect", this.onDisconnect);
-      if (parameters?.withCapabilities) {
-        return {
-          accounts: accounts.map((address) => ({
-            address,
-            capabilities: {},
-          })),
-          chainId: connectedChainId,
-        } as never;
-      }
-      return {
-        accounts: accounts as readonly Address[],
-        chainId: connectedChainId,
-      } as never;
-    },
-    async disconnect() {
-      if (!providerInstance) return;
-      providerInstance.removeListener("accountsChanged", this.onAccountsChanged);
-      providerInstance.removeListener("chainChanged", this.onChainChanged);
-      providerInstance.removeListener("disconnect", this.onDisconnect);
-      await providerInstance.disconnect();
-      providerInstance = null;
-    },
-    async getAccounts() {
-      if (!providerInstance) return [];
-      return (providerInstance.accounts || []).map((a) => getAddress(a));
-    },
-    async getChainId() {
-      if (!providerInstance) return chainId;
-      return Number(
-        (await providerInstance.request({ method: "eth_chainId" })) as string
-      );
-    },
-    async isAuthorized() {
-      return Boolean(providerInstance?.connected && providerInstance.accounts.length > 0);
-    },
-    onAccountsChanged(accounts) {
-      const list = (accounts as string[]) || [];
-      if (list.length === 0) {
-        config.emitter.emit("disconnect");
-      } else {
-        config.emitter.emit("change", {
-          accounts: list.map((a) => getAddress(a)),
-        });
-      }
-    },
-    onChainChanged(newChainId) {
-      config.emitter.emit("change", { chainId: Number(newChainId) });
-    },
-    onDisconnect() {
-      config.emitter.emit("disconnect");
-    },
-  }));
+  signMessage?: (
+    message: Uint8Array,
+    display?: string
+  ) => Promise<{ signature: Uint8Array } | Uint8Array>;
 }
 
-const wagmiConfig = createConfig({
-  chains: [activeChain],
-  ssr: true,
-  connectors: [
-    injected(),
-    lazyWalletConnectConnector(projectId, activeChain.id),
-  ],
-  transports: {
-    [activeChain.id]: customRobinhoodChain && rpcUrl ? http(rpcUrl) : http(),
-  },
-});
+declare global {
+  interface Window {
+    phantom?: { solana?: InjectedSolanaProvider };
+    solflare?: InjectedSolanaProvider;
+    backpack?: { solana?: InjectedSolanaProvider };
+    solana?: InjectedSolanaProvider;
+  }
+}
 
-interface WalletModalContextValue {
+interface SolanaWalletContextValue {
+  address: string | null;
+  isConnected: boolean;
+  walletName: string | null;
+  signMessage: (message: string) => Promise<string>;
+  disconnect: () => Promise<void>;
   open: () => void;
   close: () => void;
 }
 
-const WalletModalContext = createContext<WalletModalContextValue>({
+const SolanaWalletContext = createContext<SolanaWalletContextValue>({
+  address: null,
+  isConnected: false,
+  walletName: null,
+  signMessage: async () => {
+    throw new Error("Wallet not connected.");
+  },
+  disconnect: async () => {},
   open: () => {},
   close: () => {},
 });
 
-export function useWalletModal() {
-  return useContext(WalletModalContext);
+export function useSolanaWallet() {
+  return useContext(SolanaWalletContext);
 }
+
+export function useWalletModal() {
+  const ctx = useContext(SolanaWalletContext);
+  return { open: ctx.open, close: ctx.close };
+}
+
+function getInjectedProvider(
+  id: "phantom" | "solflare" | "backpack"
+): InjectedSolanaProvider | null {
+  if (typeof window === "undefined") return null;
+  if (id === "phantom") {
+    return window.phantom?.solana || (window.solana?.isPhantom ? window.solana : null);
+  }
+  if (id === "solflare") {
+    return window.solflare || (window.solana?.isSolflare ? window.solana : null);
+  }
+  return window.backpack?.solana || (window.solana?.isBackpack ? window.solana : null);
+}
+
+const WALLET_OPTIONS: Array<{
+  id: "phantom" | "solflare" | "backpack";
+  label: string;
+  installUrl: string;
+  color: string;
+}> = [
+  {
+    id: "phantom",
+    label: "Phantom Wallet",
+    installUrl: "https://phantom.app/",
+    color: "bg-[#AB9FF2] hover:bg-[#998ce9] text-[#111712]",
+  },
+  {
+    id: "solflare",
+    label: "Solflare Wallet",
+    installUrl: "https://solflare.com/",
+    color: "bg-[#F4C844] hover:bg-[#E5B832] text-[#111712]",
+  },
+  {
+    id: "backpack",
+    label: "Backpack Wallet",
+    installUrl: "https://backpack.app/",
+    color: "bg-[#07A843] hover:bg-[#059139] text-white",
+  },
+];
 
 function WalletModal({
   isOpen,
   onClose,
+  address,
+  walletName,
+  connecting,
+  error,
+  onConnect,
+  onDisconnect,
 }: {
   isOpen: boolean;
   onClose: () => void;
+  address: string | null;
+  walletName: string | null;
+  connecting: boolean;
+  error: string | null;
+  onConnect: (id: "phantom" | "solflare" | "backpack") => Promise<void>;
+  onDisconnect: () => Promise<void>;
 }) {
-  const { address, isConnected } = useAccount();
-  const { connect, connectors, isPending, error, reset } = useConnect();
-  const { disconnect } = useDisconnect();
   const [copied, setCopied] = useState(false);
 
   if (!isOpen) return null;
-
-  const injectedConnector = connectors.find((c) => c.id === "injected");
-  const wcConnector = connectors.find((c) => c.id === "walletConnect");
 
   const handleCopy = async () => {
     if (!address) return;
@@ -209,7 +138,7 @@ function WalletModal({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Connect Wallet"
+      aria-label="Connect Solana Wallet"
     >
       <div
         className="w-full max-w-[400px] rounded-[24px] border-[3.5px] border-[#111712] bg-[#FFF8E6] p-5 sm:p-6 shadow-[7px_7px_0_#111712]"
@@ -223,7 +152,7 @@ function WalletModal({
               className="h-9 w-9 rounded-[10px] border-[2.5px] border-[#111712] object-cover"
             />
             <h2 className="font-display text-2xl text-[#111712] leading-none">
-              {isConnected ? "WALLET CONNECTED" : "CONNECT WALLET"}
+              {address ? "WALLET CONNECTED" : "CONNECT SOLANA"}
             </h2>
           </div>
           <button
@@ -236,8 +165,13 @@ function WalletModal({
           </button>
         </div>
 
-        {isConnected && address ? (
+        {address ? (
           <div className="mt-5 space-y-3">
+            {walletName && (
+              <p className="font-fredoka text-[12.5px] font-bold uppercase tracking-wide text-[#07A843]">
+                Connected via {walletName}
+              </p>
+            )}
             <div className="rounded-[14px] border-[2.5px] border-[#111712] bg-white p-3 font-mono text-[13px] font-bold text-[#111712] break-all">
               {address}
             </div>
@@ -252,8 +186,8 @@ function WalletModal({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  disconnect();
+                onClick={async () => {
+                  await onDisconnect();
                   onClose();
                 }}
                 className="cartoon-btn flex h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#FDE2E1] hover:bg-[#f9c6c4] font-fredoka text-[14px] font-bold text-[#111712]"
@@ -266,49 +200,40 @@ function WalletModal({
         ) : (
           <div className="mt-5 space-y-3">
             <p className="font-nunito text-[14px] font-bold text-[#111712]/80">
-              Connect your Robinhood Chain wallet to verify 500,000+ $PEPE27 holdings and pop your champagne bottle.
+              Connect your Solana wallet to verify 500,000+ $PEPE27 holdings and pop your champagne bottle for $10 in SOL.
             </p>
 
-            {injectedConnector && (
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={() => {
-                  reset();
-                  connect(
-                    { connector: injectedConnector },
-                    { onSuccess: () => onClose() }
-                  );
-                }}
-                className="cartoon-btn flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[#07A843] hover:bg-[#059139] px-4 font-fredoka text-[15px] font-bold text-white"
-              >
-                <Wallet className="h-5 w-5" />
-                Browser Wallet (MetaMask / Rabby / Robinhood)
-              </button>
-            )}
-
-            {wcConnector && (
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={() => {
-                  reset();
-                  connect(
-                    { connector: wcConnector },
-                    { onSuccess: () => onClose() }
-                  );
-                  onClose();
-                }}
-                className="cartoon-btn flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[#F4C844] hover:bg-[#E5B832] px-4 font-fredoka text-[15px] font-bold text-[#111712]"
-              >
-                <QrCode className="h-5 w-5" />
-                WalletConnect QR
-              </button>
-            )}
+            {WALLET_OPTIONS.map((w) => {
+              const detected = Boolean(getInjectedProvider(w.id));
+              return (
+                <button
+                  key={w.id}
+                  type="button"
+                  disabled={connecting}
+                  onClick={() => void onConnect(w.id)}
+                  className={`cartoon-btn flex h-[50px] w-full items-center justify-between rounded-[14px] px-4 font-fredoka text-[15px] font-bold ${w.color}`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Wallet className="h-5 w-5" />
+                    {w.label}
+                  </span>
+                  {detected ? (
+                    <span className="rounded-full border-2 border-[#111712] bg-white/90 px-2 py-0.5 text-[11px] font-bold uppercase text-[#111712]">
+                      Detected
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[12px] font-bold opacity-85">
+                      Install
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
 
             {error && (
               <p className="rounded-[12px] border-2 border-[#111712] bg-[#FDE2E1] p-2.5 font-nunito text-[13px] font-bold text-[#8A1C1C]">
-                {error.message}
+                {error}
               </p>
             )}
           </div>
@@ -319,38 +244,107 @@ function WalletModal({
 }
 
 export function Web3Provider({ children }: { children: React.ReactNode }) {
+  const [provider, setProvider] = useState<InjectedSolanaProvider | null>(null);
+  const [address, setAddress] = useState<string | null>(null);
+  const [walletName, setWalletName] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 30_000,
-            refetchOnWindowFocus: false,
-          },
-        },
-      })
-  );
+  const [connecting, setConnecting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const modalValue = useMemo(
-    () => ({
-      open: () => setModalOpen(true),
-      close: () => setModalOpen(false),
-    }),
+  const handleConnect = useCallback(
+    async (id: "phantom" | "solflare" | "backpack") => {
+      setError(null);
+      const found = getInjectedProvider(id);
+      const meta = WALLET_OPTIONS.find((w) => w.id === id);
+
+      if (!found) {
+        if (meta && typeof window !== "undefined") {
+          window.open(meta.installUrl, "_blank", "noopener,noreferrer");
+        }
+        setError(
+          `${meta?.label || "Wallet"} extension not detected in this browser. Install it or open this page inside the wallet's mobile browser.`
+        );
+        return;
+      }
+
+      setConnecting(true);
+      try {
+        const res = await found.connect();
+        const pk = res.publicKey?.toBase58() || found.publicKey?.toBase58();
+        if (!pk) {
+          throw new Error("Could not read Solana public key from wallet.");
+        }
+        setProvider(found);
+        setAddress(pk);
+        setWalletName(meta?.label || "Solana Wallet");
+        setModalOpen(false);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Wallet connection cancelled."
+        );
+      } finally {
+        setConnecting(false);
+      }
+    },
     []
   );
 
+  const handleDisconnect = useCallback(async () => {
+    try {
+      await provider?.disconnect();
+    } catch {
+      // Safe no-op
+    }
+    setProvider(null);
+    setAddress(null);
+    setWalletName(null);
+  }, [provider]);
+
+  const handleSignMessage = useCallback(
+    async (message: string): Promise<string> => {
+      if (!provider || !provider.signMessage) {
+        throw new Error(
+          "Connected wallet does not support message signing. Please use Phantom, Solflare, or Backpack."
+        );
+      }
+      const bytes = new TextEncoder().encode(message);
+      const result = await provider.signMessage(bytes, "utf8");
+      const sigBytes =
+        result instanceof Uint8Array ? result : result.signature;
+      return bs58.encode(sigBytes);
+    },
+    [provider]
+  );
+
+  const value = useMemo<SolanaWalletContextValue>(
+    () => ({
+      address,
+      isConnected: Boolean(address),
+      walletName,
+      signMessage: handleSignMessage,
+      disconnect: handleDisconnect,
+      open: () => {
+        setError(null);
+        setModalOpen(true);
+      },
+      close: () => setModalOpen(false),
+    }),
+    [address, walletName, handleSignMessage, handleDisconnect]
+  );
+
   return (
-    <WagmiProvider config={wagmiConfig}>
-      <QueryClientProvider client={queryClient}>
-        <WalletModalContext.Provider value={modalValue}>
-          {children}
-          <WalletModal
-            isOpen={modalOpen}
-            onClose={() => setModalOpen(false)}
-          />
-        </WalletModalContext.Provider>
-      </QueryClientProvider>
-    </WagmiProvider>
+    <SolanaWalletContext.Provider value={value}>
+      {children}
+      <WalletModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        address={address}
+        walletName={walletName}
+        connecting={connecting}
+        error={error}
+        onConnect={handleConnect}
+        onDisconnect={handleDisconnect}
+      />
+    </SolanaWalletContext.Provider>
   );
 }

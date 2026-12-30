@@ -16,9 +16,12 @@ function getHmacSecret(): string {
   );
 }
 
+/**
+ * NOTE: Solana base58 wallet addresses are CASE-SENSITIVE — never call .toLowerCase()!
+ */
 function signPayload(payload: ClaimChallengePayload): string {
   const serialized = JSON.stringify({
-    address: payload.address.toLowerCase(),
+    address: payload.address,
     issuedAt: payload.issuedAt,
     expiresAt: payload.expiresAt,
     nonce: payload.nonce,
@@ -34,7 +37,7 @@ export function buildClaimMessage(payload: ClaimChallengePayload): string {
     "PEPE 2027 ($PEPE27) — Champagne Pop Claim",
     "",
     `Wallet: ${payload.address}`,
-    `Reward: $10 in ETH (1 Claim per eligible Robinhood wallet)`,
+    `Reward: $10 in SOL (1 Claim per eligible Solana wallet)`,
     `Issued: ${new Date(payload.issuedAt).toISOString()}`,
     `Expires: ${new Date(payload.expiresAt).toISOString()}`,
     `Nonce: ${payload.nonce}`,
@@ -46,7 +49,7 @@ export function buildClaimMessage(payload: ClaimChallengePayload): string {
 export function createClaimChallenge(address: string) {
   const now = Date.now();
   const payload: ClaimChallengePayload = {
-    address: address.toLowerCase(),
+    address: address.trim(),
     issuedAt: now,
     expiresAt: now + CHALLENGE_TTL_MS,
     nonce: crypto.randomBytes(12).toString("hex"),
