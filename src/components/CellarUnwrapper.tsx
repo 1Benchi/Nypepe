@@ -100,7 +100,9 @@ export function CellarUnwrapper() {
         reason: "RPC_ERROR",
         address: trimmed,
         balanceFormatted: null,
-        minHoldTokens: 500000,
+        holdingUsd: null,
+        holdingUsdFormatted: null,
+        minHoldUsd: 50,
         message: "Could not reach eligibility API. Please try again.",
       };
       setEligibility(fallback);
@@ -253,8 +255,10 @@ export function CellarUnwrapper() {
     switch (eligibility.reason) {
       case "ELIGIBLE":
         return "ELIGIBLE";
-      case "NEED_500K":
-        return "NEED 500K+";
+      case "NEED_MIN_HOLD_USD":
+        return "NEED $50+ WORTH";
+      case "PRICE_UNAVAILABLE":
+        return "PRICE PENDING";
       case "ALREADY_POPPED":
         return "ALREADY POPPED";
       case "TRANSFERRED_FROM_CLAIMED_WALLET":
@@ -292,7 +296,7 @@ export function CellarUnwrapper() {
 
         {/* 3 Crisp Outlined Info Pills */}
         <div className="mb-4 flex flex-wrap justify-center gap-2">
-          {["500,000+ $PEPE27", "$10 IN SOL", "CREATOR FEES"].map((pill) => (
+          {["$50+ OF $PEPE27", "$10 IN SOL", "CREATOR FEES"].map((pill) => (
             <span
               key={pill}
               className="rounded-full border-[2.5px] border-[#111712] bg-white px-3.5 py-1 font-fredoka text-[12px] sm:text-[13px] font-bold uppercase tracking-wide text-[#111712] shadow-[0_2px_0_#111712]"
@@ -335,7 +339,7 @@ export function CellarUnwrapper() {
         </button>
 
         <p className="mt-3.5 font-fredoka text-[12.5px] sm:text-[13.5px] font-semibold text-[#111712]/80">
-          ★ 1 Claim per eligible Solana wallet · Must hold 500K+ $PEPE27 ★
+          ★ 1 Claim per eligible Solana wallet · Must hold $50+ worth of $PEPE27 ★
         </p>
 
         {/* Live On-Chain Status Drawer */}
@@ -379,6 +383,9 @@ export function CellarUnwrapper() {
                   eligibility?.balanceFormatted !== undefined && (
                     <span className="font-mono text-[12.5px] font-bold text-[#111712]">
                       Balance: {eligibility.balanceFormatted} $PEPE27
+                      {eligibility.holdingUsdFormatted
+                        ? ` (~${eligibility.holdingUsdFormatted})`
+                        : ""}
                     </span>
                   )}
               </div>

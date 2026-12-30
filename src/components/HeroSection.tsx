@@ -10,7 +10,7 @@ function formatShortCA(ca: string): string {
 }
 
 const HERO_COPY =
-  "2027 is almost here and Pepe is bringing the champagne to Solana. Hold 500,000+ $PEPE27, pop your bottle, and earn rewards in SOL from creator fees.";
+  "2027 is almost here and Pepe is bringing the champagne to Solana. Hold $50+ worth of $PEPE27, pop your bottle, and earn rewards in SOL from creator fees.";
 
 export function HeroSection() {
   const tokenCA =

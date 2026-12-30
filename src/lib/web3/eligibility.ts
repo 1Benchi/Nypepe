@@ -13,9 +13,12 @@ import {
   isValidSolanaAddress,
 } from "@/lib/web3/solana";
 
+import { fetchTokenUsdPrice } from "@/lib/web3/token-price";
+
 export type EligibilityReason =
   | "ELIGIBLE"
-  | "NEED_500K"
+  | "NEED_MIN_HOLD_USD"
+  | "PRICE_UNAVAILABLE"
   | "ALREADY_POPPED"
   | "TRANSFERRED_FROM_CLAIMED_WALLET"
   | "NOT_CONFIGURED"
@@ -28,7 +31,9 @@ export interface EligibilityResult {
   reason: EligibilityReason;
   address: string;
   balanceFormatted: string | null;
-  minHoldTokens: number;
+  holdingUsd: number | null;
+  holdingUsdFormatted: string | null;
+  minHoldUsd: number;
   shortfallFormatted?: string;
   claimTxHash?: string;
   explorerTxUrl?: string;
@@ -135,7 +140,9 @@ export async function checkWalletEligibility(
       reason: "INVALID_ADDRESS",
       address,
       balanceFormatted: null,
-      minHoldTokens: cfg.minHoldTokens,
+      holdingUsd: null,
+      holdingUsdFormatted: null,
+      minHoldUsd: cfg.minHoldUsd,
       message: "Enter a valid Solana wallet address (base58).",
     };
   }
@@ -147,7 +154,9 @@ export async function checkWalletEligibility(
       reason: "NOT_CONFIGURED",
       address,
       balanceFormatted: null,
-      minHoldTokens: cfg.minHoldTokens,
+      holdingUsd: null,
+      holdingUsdFormatted: null,
+      minHoldUsd: cfg.minHoldUsd,
       message:
         "Token mint contract address is not configured yet. No fake balances or claims are shown.",
     };
@@ -177,6 +186,11 @@ export async function checkWalletEligibility(
     }
 
     const balanceFormatted = formatTokens(uiBalance);
+    const tokenPrice = await fetchTokenUsdPrice(cfg.tokenCA.toBase58());
+    const holdingUsd = tokenPrice ? uiBalance * tokenPrice.priceUsd : null;
+    const holdingUsdFormatted =
+      holdingUsd !== null ? `$${holdingUsd.toFixed(2)}` : null;
+
     const treasury = getTreasuryKeypair();
 
     // Check 2 — Stateless Prior-Claim Check via on-chain SPL Memo "PEPE27"
@@ -190,7 +204,9 @@ export async function checkWalletEligibility(
           reason: "ALREADY_POPPED",
           address,
           balanceFormatted,
-          minHoldTokens: cfg.minHoldTokens,
+          holdingUsd,
+          holdingUsdFormatted,
+          minHoldUsd: cfg.minHoldUsd,
           claimTxHash: priorSig,
           explorerTxUrl: buildSolscanTxUrl(cfg.explorerUrl, priorSig),
           message:
@@ -222,7 +238,9 @@ export async function checkWalletEligibility(
                   reason: "TRANSFERRED_FROM_CLAIMED_WALLET",
                   address,
                   balanceFormatted,
-                  minHoldTokens: cfg.minHoldTokens,
+                  holdingUsd,
+                  holdingUsdFormatted,
+                  minHoldUsd: cfg.minHoldUsd,
                   taintedSender: signer,
                   message:
                     "Blocked: this wallet received $PEPE27 from a wallet that already claimed its SOL reward.",
@@ -234,17 +252,34 @@ export async function checkWalletEligibility(
       }
     }
 
-    if (uiBalance < cfg.minHoldTokens) {
-      const shortfallFormatted = formatTokens(cfg.minHoldTokens - uiBalance);
+    if (holdingUsd === null || holdingUsdFormatted === null) {
       return {
         valid: true,
         eligible: false,
-        reason: "NEED_500K",
+        reason: "PRICE_UNAVAILABLE",
         address,
         balanceFormatted,
-        minHoldTokens: cfg.minHoldTokens,
+        holdingUsd: null,
+        holdingUsdFormatted: null,
+        minHoldUsd: cfg.minHoldUsd,
+        message:
+          "Live $PEPE27 market price is not indexed yet on DexScreener/Jupiter. Try again shortly.",
+      };
+    }
+
+    if (holdingUsd < cfg.minHoldUsd) {
+      const shortfallFormatted = `$${(cfg.minHoldUsd - holdingUsd).toFixed(2)}`;
+      return {
+        valid: true,
+        eligible: false,
+        reason: "NEED_MIN_HOLD_USD",
+        address,
+        balanceFormatted,
+        holdingUsd,
+        holdingUsdFormatted,
+        minHoldUsd: cfg.minHoldUsd,
         shortfallFormatted,
-        message: `You hold ${balanceFormatted} $PEPE27. You need ${shortfallFormatted} more to reach ${cfg.minHoldTokens.toLocaleString("en-US")}.`,
+        message: `You hold ${balanceFormatted} $PEPE27 (~${holdingUsdFormatted}). You need ${shortfallFormatted} more to reach $${cfg.minHoldUsd}+ worth.`,
       };
     }
 
@@ -254,8 +289,10 @@ export async function checkWalletEligibility(
       reason: "ELIGIBLE",
       address,
       balanceFormatted,
-      minHoldTokens: cfg.minHoldTokens,
-      message: `Eligible! Live balance: ${balanceFormatted} $PEPE27. Pop your bottle to claim $${cfg.rewardUsd} in SOL!`,
+      holdingUsd,
+      holdingUsdFormatted,
+      minHoldUsd: cfg.minHoldUsd,
+      message: `Eligible! Live holding: ${balanceFormatted} $PEPE27 (~${holdingUsdFormatted}). Pop your bottle to claim $${cfg.rewardUsd} in SOL!`,
     };
   } catch (err) {
     return {
@@ -264,7 +301,9 @@ export async function checkWalletEligibility(
       reason: "RPC_ERROR",
       address,
       balanceFormatted: null,
-      minHoldTokens: cfg.minHoldTokens,
+      holdingUsd: null,
+      holdingUsdFormatted: null,
+      minHoldUsd: cfg.minHoldUsd,
       message:
         err instanceof Error
           ? `Could not verify on-chain status: ${err.message}`

@@ -3,8 +3,8 @@ import React from "react";
 const STEPS = [
   {
     num: "01",
-    title: "Buy 500K+",
-    body: "Get 500,000+ $PEPE27 on Solana (Pump.fun / DEX).",
+    title: "Buy $50+ Worth",
+    body: "Get $50+ worth of $PEPE27 on Solana (Pump.fun / DEX).",
     tiltClass: "md:-rotate-[2deg]",
   },
   {

@@ -1,7 +1,7 @@
 import React from "react";
 
 const MARQUEE_PHRASE =
-  "$PEPE27  ✦  500,000+ TOKENS  ✦  POP CHAMPAGNE  ✦  $10 IN SOL  ✦  SOLANA  ✦  2027  ✦";
+  "$PEPE27  ✦  HOLD $50+ WORTH  ✦  POP CHAMPAGNE  ✦  $10 IN SOL  ✦  SOLANA  ✦  2027  ✦";
 
 export function GoldMarquee() {
   const repeated = Array.from({ length: 6 }, (_, i) => (

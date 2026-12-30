@@ -34,7 +34,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "PEPE 2027 ($PEPE27) — Solana",
   description:
-    "Hold 500,000+ $PEPE27 on Solana, pop your champagne bottle, and claim $10 in SOL from creator fees. One claim per honest wallet.",
+    "Hold $50+ worth of $PEPE27 on Solana, pop your champagne bottle, and claim $10 in SOL from creator fees. One claim per honest wallet.",
   icons: {
     icon: "/images/nypepe-logo.png",
     apple: "/images/nypepe-logo.png",

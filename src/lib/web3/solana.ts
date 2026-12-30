@@ -14,7 +14,7 @@ export const MEMO_PROGRAM_ID = new PublicKey(
 export interface PublicAppConfig {
   tokenCA: string;
   explorerUrl: string;
-  minHoldTokens: number;
+  minHoldUsd: number;
   rewardUsd: number;
   buyUrl: string;
   xUrl: string;
@@ -48,8 +48,8 @@ export function getServerConfig() {
     process.env.NEXT_PUBLIC_SOLANA_EXPLORER_URL?.trim() || "https://solscan.io"
   ).replace(/\/+$/, "");
 
-  const minHoldTokens =
-    Number(process.env.CLAIM_MIN_HOLD_TOKENS || "500000") || 500000;
+  const minHoldUsd =
+    Number(process.env.CLAIM_MIN_HOLD_USD || "50") || 50;
   const rewardUsd = Number(process.env.CLAIM_REWARD_USD || "10") || 10;
   const fallbackSol = process.env.CLAIM_SOL_FALLBACK_AMOUNT?.trim() || "0.16";
   const maxSolCap = process.env.CLAIM_MAX_SOL_PER_POP?.trim() || "0.5";
@@ -66,7 +66,7 @@ export function getServerConfig() {
     tokenCARaw: tokenCA,
     rpcUrl,
     explorerUrl,
-    minHoldTokens,
+    minHoldUsd,
     rewardUsd,
     fallbackSol,
     maxSolCap,
@@ -83,7 +83,7 @@ export function getPublicAppConfig(): PublicAppConfig {
   return {
     tokenCA: cfg.tokenCARaw,
     explorerUrl: cfg.explorerUrl,
-    minHoldTokens: cfg.minHoldTokens,
+    minHoldUsd: cfg.minHoldUsd,
     rewardUsd: cfg.rewardUsd,
     buyUrl: cfg.buyUrl,
     xUrl: cfg.xUrl,

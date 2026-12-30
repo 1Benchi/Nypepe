@@ -200,7 +200,7 @@ function WalletModal({
         ) : (
           <div className="mt-5 space-y-3">
             <p className="font-nunito text-[14px] font-bold text-[#111712]/80">
-              Connect your Solana wallet to verify 500,000+ $PEPE27 holdings and pop your champagne bottle for $10 in SOL.
+              Connect your Solana wallet to verify $50+ worth of $PEPE27 holdings and pop your champagne bottle for $10 in SOL.
             </p>
 
             {WALLET_OPTIONS.map((w) => {

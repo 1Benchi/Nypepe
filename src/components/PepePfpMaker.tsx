@@ -107,7 +107,7 @@ export function PepePfpMaker() {
   };
 
   const shareText = encodeURIComponent(
-    `Just created my PEPE #${config.badgeNumber || "2027"} for 2027 on Solana!\n\nHold 500,000+ $PEPE27, pop your champagne bottle & earn $10 in SOL from creator fees! 🍾🐸\n\n$PEPE27 #Solana`
+    `Just created my PEPE #${config.badgeNumber || "2027"} for 2027 on Solana!\n\nHold $50+ worth of $PEPE27, pop your champagne bottle & earn $10 in SOL from creator fees! 🍾🐸\n\n$PEPE27 #Solana`
   );
   const shareUrl = `https://twitter.com/intent/tweet?text=${shareText}`;
 
